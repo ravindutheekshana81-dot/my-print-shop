@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Print Shop Tool</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .controls { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; position: sticky; top: 10px; z-index: 100; }
+        .canvas-area { background: white; width: 210mm; min-height: 297mm; margin-top: 20px; padding: 10mm; box-shadow: 0 0 20px rgba(0,0,0,0.2); display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; transition: 0.3s; }
+        .img-container { position: relative; border: 1px solid #ddd; overflow: hidden; cursor: move; background: #f9f9f9; display: flex; align-items: center; justify-content: center; }
+        .img-container img { position: absolute; transform-origin: center; transition: transform 0.1s; }
+        .edit-panel { position: absolute; bottom: 5px; right: 5px; display: flex; gap: 5px; background: rgba(255,255,255,0.8); padding: 2px; border-radius: 4px; }
+        button { cursor: pointer; border: none; border-radius: 5px; padding: 8px 15px; font-weight: bold; transition: 0.2s; }
+        .btn-add { background: #007bff; color: white; width: 100%; margin-bottom: 10px; }
+        .btn-print { background: #28a745; color: white; width: 100%; }
+        .btn-del { background: #dc3545; color: white; font-size: 10px; padding: 3px 6px; }
+        input[type="range"] { width: 60px; }
+        
+        @media print {
+            .controls, .edit-panel { display: none !important; }
+            body { padding: 0; background: white; }
+            .canvas-area { box-shadow: none; border: none; margin: 0; padding: 0; width: 210mm; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="controls">
+    <h3 style="margin-top:0">Print Manager Pro</h3>
+    <input type="file" id="fileInput" multiple accept="image/*" style="display:none">
+    <button class="btn-add" onclick="document.getElementById('fileInput').click()">+ පින්තූර එකතු කරන්න</button>
+    <button class="btn-print" onclick="window.print()">PDF ලෙස ලබාගන්න (Print)</button>
+    <p style="font-size: 12px; color: #666; margin-top: 10px;">* පින්තූරය උඩ Click කර ඇදීමෙන් එහා මෙහා කළ හැක.</p>
+</div>
+
+<div class="canvas-area" id="printArea">
+    </div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const printArea = document.getElementById('printArea');
+
+    fileInput.addEventListener('change', function(e) {
+        Array.from(e.target.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                createImageElement(event.target.result);
+            }
+            reader.readAsDataURL(file);
+        });
+    });
+
+    function createImageElement(src) {
+        const container = document.createElement('div');
+        container.className = 'img-container';
+        container.style.width = '190px'; // Default width
+        container.style.height = '190px'; // Default height
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.style.transform = 'scale(1)';
+        
+        // Zoom functionality
+        const controls = document.createElement('div');
+        controls.className = 'edit-panel';
+        
+        const zoomLabel = document.createElement('span');
+        zoomLabel.innerText = "Zoom:";
+        zoomLabel.style.fontSize = "10px";
+
+        const zoomer = document.createElement('input');
+        zoomer.type = 'range';
+        zoomer.min = '0.1';
+        zoomer.max = '3';
+        zoomer.step = '0.1';
+        zoomer.value = '1';
+        zoomer.oninput = () => { img.style.transform = `scale(${zoomer.value})`; };
+
+        const delBtn = document.createElement('button');
+        delBtn.innerText = 'X';
+        delBtn.className = 'btn-del';
+        delBtn.onclick = () => container.remove();
+
+        controls.appendChild(zoomLabel);
+        controls.appendChild(zoomer);
+        controls.appendChild(delBtn);
+        container.appendChild(img);
+        container.appendChild(controls);
+        printArea.appendChild(container);
+
+        // Simple Dragging Logic
+        let isDragging = false;
+        let startX, startY, initialLeft, initialTop;
+
+        img.onmousedown = (e) => {
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            initialLeft = img.offsetLeft;
+            initialTop = img.offsetTop;
+            img.style.cursor = 'grabbing';
+        };
+
+        window.onmousemove = (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            img.style.left = (initialLeft + dx) + 'px';
+            img.style.top = (initialTop + dy) + 'px';
+        };
+
+        window.onmouseup = () => {
+            isDragging = false;
+            img.style.cursor = 'move';
+        };
+    }
+</script>
+
+</body>
+</html>
